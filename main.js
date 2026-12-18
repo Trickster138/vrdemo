@@ -923,15 +923,25 @@ function snapTurn(dir) {
   rig.rotation.y += dir * Math.PI / 4;
 }
 
+/* Quest exposes thumbsticks at axes[2],[3] (standard mapping); some profiles use [0],[1].
+   Pick whichever pair carries more signal so both layouts work. */
+function stickOf(gp) {
+  const a = gp.axes;
+  const m01 = Math.abs(a[0] || 0) + Math.abs(a[1] || 0);
+  const m23 = (a.length >= 4 ? Math.abs(a[2]) + Math.abs(a[3]) : -1);
+  return (m23 > m01) ? [a[2], a[3]] : [a[0] || 0, a[1] || 0];
+}
+
 function updateLocomotion(dt) {
-  const session = renderer.xr.session;
+  const session = renderer.xr.getSession();       // NB: r169 has getSession(), not .session
   if (!session) return;
   let mx = 0, my = 0, sx = 0;
   for (const src of session.inputSources) {
     const gp = src.gamepad;
-    if (!gp || gp.axes.length < 4) continue;
-    if (src.handedness === 'left')  { mx = gp.axes[2]; my = gp.axes[3]; }
-    else if (src.handedness === 'right') { sx = gp.axes[2]; }
+    if (!gp || gp.axes.length < 2) continue;
+    const [x, y] = stickOf(gp);
+    if (src.handedness === 'left')  { mx = x; my = y; }
+    else if (src.handedness === 'right') { sx = x; }
   }
   const dz = (v) => (Math.abs(v) > 0.15 ? v : 0);
   mx = dz(mx); my = dz(my);
